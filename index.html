@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DAC/ADC Builder</title>
+  <meta name="description" content="Build a weighted-resistor digital-to-analog converter, then wrap a comparator, counter and register around it to make staircase and successive-approximation analog-to-digital converters.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Cpath%20d='M3%2027%20H9%20V21%20H15%20V15%20H21%20V9%20H27%20V5'%20fill='none'%20stroke='%234a3aa7'%20stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/page.css">
+  <script>
+    // Apply the saved theme before first paint so the page does not flash.
+    try {
+      var savedTheme = localStorage.getItem('dac-adc-builder-theme');
+      if (savedTheme === 'light' || savedTheme === 'dark') document.documentElement.dataset.theme = savedTheme;
+    } catch (e) { /* storage unavailable */ }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="title-row">
+      <div>
+        <p class="eyebrow">Op Amps · Interactive</p>
+        <h1>DAC/ADC Builder</h1>
+        <div class="title-rule" aria-hidden="true"><span></span><span></span><span></span></div>
+        <p class="lede">Build a weighted-resistor DAC, then wrap a comparator, a counter and a register around it to make the staircase and successive-approximation ADCs.</p>
+        <p class="present-hint">Alt + Shift + P toggles · Esc exits</p>
+      </div>
+      <div class="header-actions">
+        <button id="theme" class="btn ghost" type="button" title="Switch between automatic, light and dark colors">Theme: auto</button>
+        <button id="present" class="btn ghost" type="button" aria-pressed="false" title="Larger text and controls for projecting. Escape exits.">Present</button>
+      </div>
+    </div>
+    <nav class="series-nav" aria-label="Op amp series">
+      <ol>
+        <li><a href="../op-amp-basics/">1. Op Amp Basics</a></li>
+        <li><span class="sep" aria-hidden="true">→</span><span aria-current="page">2. DAC/ADC Builder</span></li>
+      </ol>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="card controls" aria-labelledby="stage-title">
+      <div class="card-head">
+        <h2 id="stage-title">Build Stage</h2>
+        <p class="card-sub">Each stage adds parts around the same DAC. The filled stages are the ones built so far; the dashed ones are still to come.</p>
+      </div>
+      <div class="presets stages" role="group" aria-label="Build stage">
+        <button type="button" class="chip" data-stage="1">1. DAC<span class="visually-hidden stage-built"></span></button>
+        <button type="button" class="chip" data-stage="2">2. Add a comparator, clock, gate and counter: staircase ADC<span class="visually-hidden stage-built"></span></button>
+        <button type="button" class="chip" data-stage="3">3. Use a register instead: successive approximation<span class="visually-hidden stage-built"></span></button>
+      </div>
+      <p class="control-sub stage-sub" id="stage-sub"></p>
+    </section>
+
+    <section class="card controls" aria-labelledby="dac-controls-title">
+      <div class="card-head">
+        <h2 id="dac-controls-title">DAC Setup</h2>
+        <p class="card-sub" id="bits-sub">Tick a bit to close its switch: 1 puts V<sub>ref</sub> on its resistor, 0 leaves it open.</p>
+      </div>
+      <div class="dac-columns">
+        <div class="dac-inputs">
+          <fieldset class="bits" id="bits">
+            <legend class="label">Bits</legend>
+          </fieldset>
+          <div class="control">
+            <div class="control-head">
+              <label for="code">Digital value</label>
+              <span class="entry"><input class="num" id="code-num" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Digital value, in decimal" aria-describedby="code-num-msg"></span>
+            </div>
+            <input id="code" type="range" min="0" max="15" step="1" value="10" aria-describedby="code-sub">
+            <p class="num-msg" id="code-num-msg" role="alert"></p>
+            <p class="control-sub" id="code-sub">The number the bits stand for; sets all the bits at once</p>
+          </div>
+          <div class="run-row count-row">
+            <button id="count-down" class="btn" type="button">Count down</button>
+            <button id="count-up" class="btn" type="button">Count up</button>
+          </div>
+        </div>
+        <div class="dac-settings">
+          <div class="control">
+            <span class="label" id="n-label">Number of bits, n</span>
+            <div class="presets" role="group" aria-labelledby="n-label">
+              <button type="button" class="chip" data-n="2">2</button>
+              <button type="button" class="chip" data-n="3">3</button>
+              <button type="button" class="chip" data-n="4">4</button>
+              <button type="button" class="chip" data-n="6">6</button>
+              <button type="button" class="chip" data-n="8">8 bits</button>
+            </div>
+          </div>
+          <div class="control">
+            <div class="control-head">
+              <label for="vmax">Full scale, V<sub>max</sub></label>
+              <span class="entry"><input class="num" id="vmax-num" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Full scale, Vmax, in V" aria-describedby="vmax-num-msg"><span class="unit" aria-hidden="true">V</span></span>
+            </div>
+            <input id="vmax" type="range" min="1" max="20" step="0.5" value="15" aria-describedby="vmax-sub">
+            <p class="num-msg" id="vmax-num-msg" role="alert"></p>
+            <p class="control-sub" id="vmax-sub"></p>
+          </div>
+          <div class="control resolution" role="group" aria-labelledby="res-label">
+            <span class="label" id="res-label">Step Size</span>
+            <p class="formula res-result" id="res-result"></p>
+            <details class="table-view">
+              <summary>Step size for other numbers of bits</summary>
+              <div class="table-scroll" tabindex="0" role="region" aria-label="Step size for other numbers of bits, scrolls sideways">
+                <table id="res-table"></table>
+              </div>
+            </details>
+          </div>
+          <div class="control">
+            <div class="control-head">
+              <label for="vref">Reference, V<sub>ref</sub></label>
+              <span class="entry"><input class="num" id="vref-num" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Reference, Vref, in V" aria-describedby="vref-num-msg"><span class="unit" aria-hidden="true">V</span></span>
+            </div>
+            <input id="vref" type="range" min="1" max="10" step="0.1" value="5" aria-describedby="vref-sub">
+            <p class="num-msg" id="vref-num-msg" role="alert"></p>
+            <p class="control-sub" id="vref-sub">The voltage of a 1; 5 V at the start</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card visual-card dac-card" aria-labelledby="dac-title">
+      <div class="card-head">
+        <h2 id="dac-title">DAC</h2>
+        <p class="card-sub">v<sub>DAC</sub> = −R<sub>f</sub> × (V<sub>D</sub>/R<sub>D</sub> + V<sub>C</sub>/R<sub>C</sub> + V<sub>B</sub>/R<sub>B</sub> + V<sub>A</sub>/R<sub>A</sub>), a summing amplifier with binary-weighted resistors. R = 10 kΩ.</p>
+      </div>
+      <div class="visual-scroll"><svg id="dac" class="schem dac-svg" viewBox="0 0 720 340" role="img" aria-labelledby="dac-svg-title dac-svg-desc">
+        <title id="dac-svg-title">Weighted-resistor DAC</title>
+        <desc id="dac-svg-desc">Vref feeds one switch and one resistor for each bit, from A, the least significant bit with the largest resistor, to the most significant bit with 5R. The resistors meet at the summing point S of an inverting op amp with feedback resistor Rf, whose output is vDAC. The op amp's supply pins, above and below it, are at plus and minus (Vmax + 1 V), which is where the full scale is applied: its output reaches plus or minus Vmax. While a positive vi is being converted, Vref is negative, so the output is positive. The bits are in DAC Setup, and the present values are in the sentence under the drawing.</desc>
+      </svg></div>
+      <p class="live" id="dac-live"></p>
+    </section>
+
+    <div class="grid-2 pair-visual" id="adc-row" hidden>
+      <section class="card controls" aria-labelledby="conv-controls-title">
+        <div class="card-head">
+          <h2 id="conv-controls-title">Converter</h2>
+          <p class="card-sub" id="conv-sub"></p>
+        </div>
+        <div class="control">
+          <div class="control-head">
+            <label for="vi">Analog input, v<sub>i</sub></label>
+            <span class="entry"><input class="num" id="vi-num" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Analog input, vi, in V" aria-describedby="vi-num-msg"><span class="unit" aria-hidden="true">V</span></span>
+          </div>
+          <input id="vi" type="range" min="-20" max="20" step="0.01" value="5.1" aria-describedby="vi-sub">
+          <p class="num-msg" id="vi-num-msg" role="alert"></p>
+          <p class="control-sub" id="vi-sub">The voltage to convert, −20 to +20 V. A positive v<sub>i</sub> makes V<sub>ref</sub> negative, so the DAC's output is positive too. Changing it starts the conversion again.</p>
+          <div class="presets" role="group" aria-label="Analog input presets">
+            <button type="button" class="chip" data-vi="5.1">+5.1 V</button>
+            <button type="button" class="chip" data-vi="-5.1">−5.1 V</button>
+            <button type="button" class="chip" data-vi="-10.6">−10.6 V</button>
+            <button type="button" class="chip" data-vi="-2.3">−2.3 V</button>
+          </div>
+        </div>
+        <div class="run-row" id="clock-row">
+          <button id="step" class="btn primary" type="button">Clock one step</button>
+          <button id="run" class="btn" type="button">Run</button>
+          <button id="reset" class="btn" type="button">Reset</button>
+          <label class="select">Speed
+            <select id="speed">
+              <option value="0.5">1 step/s</option>
+              <option value="1" selected>2 steps/s</option>
+              <option value="2">4 steps/s</option>
+              <option value="4">8 steps/s</option>
+            </select>
+          </label>
+        </div>
+        <p class="verdict conv-verdict" id="verdict" role="status"></p>
+      </section>
+
+      <section class="card visual-card" aria-labelledby="blocks-title">
+        <div class="card-head">
+          <h2 id="blocks-title">ADC</h2>
+          <p class="card-sub">The DAC above, feeding a comparator straight. v<sub>DAC</sub> goes to the comparator's + input and v<sub>i</sub> to its − input while v<sub>i</sub> is negative; they swap while v<sub>i</sub> is positive, so the comparator is high until the guess reaches v<sub>i</sub>.</p>
+        </div>
+        <div class="visual-scroll"><svg id="blocks" class="visual schem blocks-svg" viewBox="0 0 660 270" role="img" aria-labelledby="blocks-svg-title blocks-svg-desc">
+          <title id="blocks-svg-title">Block diagram of the converter</title>
+          <desc id="blocks-svg-desc">The bits drive the n-bit DAC, whose output goes straight to a comparator: to its noninverting input, with the analog input vi on the inverting input, while vi is negative, and the other way round while vi is positive. In the staircase ADC a clock, a gate and a counter set the bits, and a high comparator output holds the gate open; in the successive-approximation ADC an oscillator and a register set them, keeping a bit while the output is high. The values are in the sentence under the diagram and in the Step Log.</desc>
+        </svg></div>
+        <p class="live" id="blocks-live"></p>
+      </section>
+    </div>
+
+    <div class="grid-2 even">
+      <section class="card chart-card" aria-labelledby="stair-title">
+        <div class="card-head">
+          <h2 id="stair-title">DAC Output</h2>
+          <p class="card-sub" id="stair-sub"></p>
+        </div>
+        <canvas id="stair" class="visual stair-canvas" role="img"
+          aria-label="Staircase: the DAC output voltage for every digital value from 0 to the largest, with the present value marked. The values are in the table below."></canvas>
+        <ul class="legend" role="list">
+          <li class="lg"><span class="lg-key thick" style="--key: var(--series-c)" aria-hidden="true"></span><span>v<sub>DAC</sub> for each digital value (thick steps)</span></li>
+          <li class="lg"><span class="lg-dot" style="--key: var(--text-primary)" aria-hidden="true"></span><span>Filled dot: the present value</span></li>
+        </ul>
+        <details class="table-view">
+          <summary>Show every value as a table</summary>
+          <div class="table-scroll tall" tabindex="0" role="region" aria-label="DAC output for every digital value, scrolls"><table id="stair-table"></table></div>
+        </details>
+      </section>
+
+      <section class="card chart-card" aria-labelledby="conv-title" id="conv-card" hidden>
+        <div class="card-head">
+          <h2 id="conv-title">Conversion</h2>
+          <p class="card-sub" id="conv-chart-sub"></p>
+        </div>
+        <canvas id="conv" class="visual conv-canvas" role="img"
+          aria-label="The DAC's guess, vDAC, at each step of the conversion, against the analog input vi drawn as a dashed line. Every step is in the Step Log below."></canvas>
+        <ul class="legend" role="list">
+          <li class="lg"><span class="lg-key thick" style="--key: var(--series-c)" aria-hidden="true"></span><span>The guess, v<sub>DAC</sub> (thick steps, dots)</span></li>
+          <li class="lg"><span class="lg-key dashed" style="--key: var(--series-b)" aria-hidden="true"></span><span>Analog input v<sub>i</sub> (dashed)</span></li>
+        </ul>
+      </section>
+    </div>
+
+    <section class="card chart-card" aria-labelledby="log-title" id="log-card" hidden>
+      <div class="card-head">
+        <h2 id="log-title">Step Log</h2>
+        <p class="card-sub" id="log-sub"></p>
+      </div>
+      <div class="table-scroll tall" tabindex="0" role="region" aria-label="Step log, scrolls">
+        <table id="log-table"></table>
+      </div>
+    </section>
+
+    <section class="card notes" aria-labelledby="notes-title">
+      <details>
+        <summary><h2 id="notes-title">About the Model</h2></summary>
+        <div class="notes-body">
+          <h3>Why convert?</h3>
+          <p>An instrument's response is usually analog, the size of a continuous signal, but the computer that controls the instrument and acquires its data works in the digital domain, where each bit is a 0 (about 0 V) or a 1 (about 5 V). Digital-to-analog converters (DACs) and analog-to-digital converters (ADCs) let the two talk, and an op amp sits at the core of both.</p>
+          <h3>The DAC</h3>
+          <p>The DAC is a summing amplifier whose input resistors are binary-weighted: 5R for the most significant bit, doubling to 40R for the least significant of four. A closed switch puts V<sub>ref</sub> on its resistor; because the summing point S is a virtual ground, each closed branch carries V<sub>ref</sub>/R<sub>k</sub>, and all of that current flows on through R<sub>f</sub>, so v<sub>DAC</sub> = −R<sub>f</sub>ΣV<sub>k</sub>/R<sub>k</sub>. With V<sub>ref</sub> = 5 V and R<sub>f</sub> = 8R the steps are 1 V, from 0 to −15 V. An open switch carries no current, which is the same as putting 0 V on that resistor.</p>
+          <p>In DAC Setup you choose the full scale, V<sub>max</sub>. R<sub>f</sub> is set so that the largest digital value gives −V<sub>max</sub>, and the op amps' supply is set to ±(V<sub>max</sub> + 1 V), so their outputs reach ±V<sub>max</sub> and no value is clipped. More bits give finer steps over the same range, ΔV = V<sub>max</sub>/(2<sup>n</sup> − 1): 1 V for 4 bits and 14.7 mV for 10 bits with V<sub>max</sub> = 15 V. The resistor for the least significant bit doubles with every bit added (640R at 8 bits), which is why real converters use an R–2R ladder instead. Real resistors bring another problem: resistors that are off by a few percent make uneven steps, and at more bits the steps can even go backwards.</p>
+          <h3>The ADCs</h3>
+          <p>Both converters compare a guess from the DAC with the analog input, and there is no inverter between them. With V<sub>ref</sub> positive the DAC's output runs from 0 to −V<sub>max</sub>, which suits a negative v<sub>i</sub>: v<sub>DAC</sub> goes to the comparator's + input and v<sub>i</sub> to its − input. For a positive v<sub>i</sub>, V<sub>ref</sub> is made negative, so the output runs from 0 to +V<sub>max</sub>, and the two inputs swap. Either way the comparator, an op amp with no feedback, sits at +V<sub>max</sub> (high) while the guess falls short of v<sub>i</sub> and flips to −V<sub>max</sub> (low) once the guess reaches it (the input difference passes through about 0).</p>
+          <ul>
+            <li><strong>Staircase:</strong> while the comparator is high, the gate is open: it passes clock pulses and the counter counts up, 0000, 0001, 0010 and so on. When the guess reaches v<sub>i</sub>, the comparator goes low, the gate closes and the count is the result: the first value that reaches v<sub>i</sub>. It can take up to 2<sup>n</sup> − 1 pulses.</li>
+            <li><strong>Successive approximation:</strong> the register starts at 0 and guesses half the range. Too small (comparator high)? Keep that bit and add half of the previous step. Too large (low)? Drop it and add half. Each clock step tries one bit and decides it at once, so every step is a new guess and any input takes the same n steps. The result is the largest value that falls short of v<sub>i</sub>, so it can differ from the staircase's by one step.</li>
+          </ul>
+          <h3>What is simplified</h3>
+          <ul>
+            <li>Every op amp has gain 10<sup>5</sup> and no input current, and runs from ±(V<sub>max</sub> + 1 V) with 1 V of headroom, so its output reaches ±V<sub>max</sub> (±15 V at the start). The comparator is the same op amp used open loop.</li>
+            <li>The resistors are exact.</li>
+            <li>A real ADC holds v<sub>i</sub> steady during a conversion with a sample-and-hold circuit; here, changing v<sub>i</sub> starts the conversion again.</li>
+            <li>The sign of V<sub>ref</sub>, and which comparator input gets v<sub>DAC</sub>, follow the sign of v<sub>i</sub> at once; a real converter would be built for one polarity, or switch its reference.</li>
+            <li>Clock steps are slowed to a few per second so each one can be followed.</li>
+          </ul>
+          <h3>Keyboard</h3>
+          <p>Tab moves between controls; Space ticks a bit; arrow keys move sliders (the Digital value slider steps one value at a time). Clicking a switch on the schematic also toggles its bit. Alt + Shift + P (Option + Shift + P on a Mac) switches presentation mode on and off, and Escape leaves it.</p>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>DAC/ADC Builder is part 2 of a two-part teaching demonstration on op amps; its DAC starts at V<sub>ref</sub> = 5 V, R = 10 kΩ and a 15 V full scale (R<sub>f</sub> = 8R for 4 bits), every op amp is solved with the rest of the circuit by nodal analysis, and its <a href="https://github.com/analyticalchem/dac-adc-builder">source code is on GitHub</a>.</p>
+    <p>Previous: <a href="../op-amp-basics/">Op Amp Basics</a> · Part of analyticalchem · <a href="https://analyticalchem.github.io/">All projects</a></p>
+  </footer>
+
+  <p id="present-status" class="visually-hidden" role="status"></p>
+
+  <script src="js/page.js"></script>
+  <script src="js/plot.js"></script>
+  <script src="js/schematic.js"></script>
+  <script src="js/circuit.js"></script>
+  <script src="js/dac.js"></script>
+  <script src="js/adc.js"></script>
+  <script src="js/dacview.js"></script>
+  <script src="js/blockview.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
